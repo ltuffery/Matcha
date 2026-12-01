@@ -59,24 +59,24 @@ class RegisterController
             return;
         }
 
-//        if (count($request->getUploadedFiles()) == 0) {
-//            Flight::json([
-//                'success' => false,
-//                'message' => "Photos is required.",
-//            ], 400);
-//            return;
-//        }
-//
-//
-//        $photos = $this->checkPhotos();
-//
-//        if (!is_array($photos)) {
-//            Flight::json([
-//                'success' => 0,
-//                'message' => "Photos is not valid.",
-//            ], 400);
-//            return;
-//        }
+        if (count($request->getUploadedFiles()) == 0) {
+            Flight::json([
+                'success' => false,
+                'message' => "Photos is required.",
+            ], 400);
+            return;
+        }
+
+
+        $photos = $this->checkPhotos();
+
+        if (!is_array($photos)) {
+            Flight::json([
+                'success' => 0,
+                'message' => "Photos is not valid.",
+            ], 400);
+            return;
+        }
 
         $user = new User();
         $user->username = $request->data->username;
