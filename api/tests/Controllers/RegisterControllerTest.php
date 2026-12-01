@@ -63,7 +63,7 @@ class RegisterControllerTest extends MatchaTestCase
             $this->post('/auth/register', [
                 'username' => "--test--",
                 'email' => "test@test.com",
-                'password' => "passwordNotInWordlist",
+                'password' => "passwordNotInWordlist12",
                 'age' => 19,
                 'first_name' => 'John',
                 'last_name' => 'Doe',
@@ -74,7 +74,7 @@ class RegisterControllerTest extends MatchaTestCase
 
             $this->fail();
         } catch (Exception) {
-            $this->assertEquals(400, Flight::response()->status());
+            $this->assertEquals(422, Flight::response()->status());
         }
     }
 
@@ -83,7 +83,7 @@ class RegisterControllerTest extends MatchaTestCase
         $response = $this->post('/auth/register', [
             'username' => "teste",
             'email' => "test@test.com",
-            'password' => "passwordNotInWordlist",
+            'password' => "passwordNotInWordlist12",
             'birthday' => "2004-12-04",
             'first_name' => 'John',
             'last_name' => 'Doe',
@@ -103,7 +103,7 @@ class RegisterControllerTest extends MatchaTestCase
         $response = $this->post('/auth/register', [
             'username' => "teste",
             'email' => $user->email,
-            'password' => "passwordNotInWordlist",
+            'password' => "passwordNotInWordlist12",
             'birthday' => "2004-12-04",
             'first_name' => 'John',
             'last_name' => 'Doe',
@@ -121,7 +121,7 @@ class RegisterControllerTest extends MatchaTestCase
         $response = $this->post('/auth/register', [
             'username' => "teste",
             'email' => 'email@test.com',
-            'password' => "passwordNotInWordlist",
+            'password' => "passwordNotInWordlist12",
             'birthday' => ($currentYear - 21) . "-12-04",
             'first_name' => 'John',
             'last_name' => 'Doe',
