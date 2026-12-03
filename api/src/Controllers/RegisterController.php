@@ -10,6 +10,7 @@ use Matcha\Api\Model\Photo;
 use Matcha\Api\Model\Preference;
 use Matcha\Api\Model\User;
 use Matcha\Api\Resources\UserResource;
+use Matcha\Api\Validator\UserValidator;
 use Matcha\Api\Validator\Validator;
 use Matcha\Api\Policies\PasswordPolicy;
 use Matcha\Api\Services\MailSender;
@@ -31,8 +32,32 @@ class RegisterController
             'gender',
             'biography',
         ]);
+        UserValidator::isAdult();
+        UserValidator::password();
+        UserValidator::username();
+        UserValidator::gender();
+        UserValidator::biography();
 
         $request = Flight::request();
+
+
+        $usernameAlreadyExist = User::find(['username' => $request->data->username]);
+        $emailAlreadyExist = User::find(['email' => $request->data->email]);
+
+        $error = "";
+
+        if ($usernameAlreadyExist)
+            $error = "This username already exist";
+        else if ($emailAlreadyExist)
+            $error = "This email already exist";
+
+        if ($usernameAlreadyExist || $emailAlreadyExist) {
+            Flight::json([
+                'success' => false,
+                'message' => $error,
+            ], 400);
+            return;
+        }
 
         if (count($request->getUploadedFiles()) == 0) {
             Flight::json([
@@ -50,17 +75,6 @@ class RegisterController
                 'success' => 0,
                 'message' => "Photos is not valid.",
             ], 400);
-            return;
-        }
-
-        $error = PasswordPolicy::validate($request->data->password, [
-            $request->data->username,
-            $request->data->first_name,
-            $request->data->last_name,
-        ]);
-
-        if ($error !== null) {
-            Flight::json(['success' => false, 'message' => $error], 422);
             return;
         }
 

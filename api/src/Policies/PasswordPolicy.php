@@ -2,7 +2,7 @@
 
 namespace Matcha\Api\Policies;
 
-class PasswordPolicy
+class   PasswordPolicy
 {
     private const WORDLISTS = [
         __DIR__ . '/../../wordlists/english.txt',
@@ -35,18 +35,25 @@ class PasswordPolicy
         if (mb_strlen($password) < 8) {
             return 'Password must be at least 8 characters';
         }
+        if (strlen($password) > 72) {
+            return 'Password must be at most 72 characters';
+        }
+        if (!preg_match('/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/', $password)) {
+            return 'Password must contain a lowercase letter, an uppercase letter and a number';
+        }
 
-        $core = preg_replace('/^[^a-z]+|[^a-z]+$/', '', $password);
+        $lower = mb_strtolower($password);
+        $core  = preg_replace('/^[^a-z]+|[^a-z]+$/', '', $lower);
         $words = self::load();
 
-        if (isset($words[$password]) || ($core !== '' && isset($words[$core]))) {
+        if (isset($words[$lower]) || ($core !== '' && isset($words[$core]))) {
             return 'This password is too common (dictionary word)';
         }
 
         foreach ($context as $value) {
             $v = (string) $value;
-            if (mb_strlen($v) >= 3 && str_contains($password, $v)) {
-                return 'Password must not contain your personal information';
+            if (mb_strlen($v) >= 4 && mb_stripos($password, $v) !== false) {
+                return 'Password must not contain your username, name or email';
             }
         }
 
