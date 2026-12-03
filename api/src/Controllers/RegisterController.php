@@ -41,17 +41,17 @@ class RegisterController
         $request = Flight::request();
 
 
-        $username_already_exist = User::find(['username' => $request->data->username]);
-        $email_already_exist = User::find(['email' => $request->data->email]);
+        $usernameAlreadyExist = User::find(['username' => $request->data->username]);
+        $emailAlreadyExist = User::find(['email' => $request->data->email]);
 
         $error = "";
 
-        if ($username_already_exist)
+        if ($usernameAlreadyExist)
             $error = "This username already exist";
-        else if ($email_already_exist)
+        else if ($emailAlreadyExist)
             $error = "This email already exist";
 
-        if ($username_already_exist || $email_already_exist) {
+        if ($usernameAlreadyExist || $emailAlreadyExist) {
             Flight::json([
                 'success' => false,
                 'message' => $error,
