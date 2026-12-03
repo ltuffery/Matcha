@@ -5,7 +5,6 @@ namespace Matcha\Api\Testing\Cases;
 use Flight;
 use flight\util\Collection;
 use Matcha\Api\Testing\TestResponse;
-require_once __DIR__ . '/../../bootstrap.php';
 
 trait HttpTestCase
 {
