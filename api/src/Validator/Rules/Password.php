@@ -37,7 +37,6 @@ final class Password implements RuleInterface
             }
 
             if ($name === 'email') {
-                // "swotex21+tg212@gmail.com" devient "swotex21"
                 $raw = explode('+', explode('@', $raw)[0])[0];
             }
 

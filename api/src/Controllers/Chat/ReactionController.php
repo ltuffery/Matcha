@@ -7,20 +7,23 @@ use Matcha\Api\Model\Message;
 use Matcha\Api\Model\Reaction;
 use Matcha\Api\Model\User;
 use Matcha\Api\Resources\ReactionResource;
+use Matcha\Api\Validator\Rule;
 use Matcha\Api\Validator\Validator;
 
 class ReactionController
 {
     public function store(string $username, string $messageId): void
     {
-        Validator::required([
-            'emoji',
-        ]);
+        $data = Validator::validate(
+            (array) Flight::request()->data->getData(),
+            [
+                'emoji' => [Rule::required(), Rule::string()],
+            ]
+        );
 
         /** @var User $user */
         $user = Flight::user();
         $message = Message::find(['id' => (int) $messageId]);
-        $emoji = Flight::request()->data->emoji;
 
         if (is_null($message)) {
             Flight::json([
@@ -31,7 +34,7 @@ class ReactionController
         }
 
         if ($message->sender_id == $user->id || $message->receiver_id == $user->id) {
-            $reaction = $message->addReaction($user->id, $emoji);
+            $reaction = $message->addReaction($user->id, $data['emoji']);
 
             Flight::redis()->publish('app_events', json_encode([
                 'type' => 'create_reaction',

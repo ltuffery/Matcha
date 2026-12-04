@@ -7,6 +7,7 @@ use Flight;
 use Matcha\Api\Exceptions\InvalidDataException;
 use Matcha\Api\Model\User;
 use Matcha\Api\Services\MailSender;
+use Matcha\Api\Validator\Rule;
 use Matcha\Api\Validator\Validator;
 use ReflectionException;
 
@@ -17,14 +18,15 @@ class EmailController
      */
     public function emailVerify(): void
     {
-        Validator::required([
-            'email',
-        ]);
-
-        $request = Flight::request();
+        $data = Validator::validate(
+            (array) Flight::request()->data->getData(),
+            [
+                'email' => [Rule::required(), Rule::string(), Rule::email()],
+            ]
+        );
 
         $user = User::find([
-            'email' => $request->data->email,
+            'email' => $data['email'],
         ]);
 
         if ($user == null) {
@@ -61,15 +63,25 @@ class EmailController
      */
     public function verifyToken(): void
     {
-        Validator::required([
-            'username',
-            'token',
-        ]);
-
-        $request = Flight::request();
+        $data = Validator::validate(
+            (array) Flight::request()->data->getData(),
+            [
+                'username' => [
+                    Rule::required(),
+                    Rule::string(),
+                    Rule::regex('/^[a-zA-Z0-9.]{5,25}$/D', 'Invalid username')
+                ],
+                'token' => [
+                    Rule::required(),
+                    Rule::string(),
+                    Rule::maxLength(2048),
+                    Rule::regex('/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/D', 'Invalid token')
+                ],
+            ]
+        );
 
         $user = User::find([
-            'username' => $request->data->username,
+            'username' => $data['username'],
         ]);
 
         if ($user == null) {
@@ -77,7 +89,7 @@ class EmailController
                 'success' => false,
                 'message' => "Bad Link (user not found)",
             ], 404);
-        } elseif (!$user->email_verified && $user->temporary_email_token == $request->data->token) {
+        } elseif (!$user->email_verified && $user->temporary_email_token == $data['token']) {
             $user->temporary_email_token = "";
             $user->email_verified = true;
             $user->save();

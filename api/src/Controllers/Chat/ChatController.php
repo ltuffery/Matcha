@@ -8,6 +8,7 @@ use Matcha\Api\Model\Message;
 use Matcha\Api\Model\User;
 use Matcha\Api\Resources\MatchUserResource;
 use Matcha\Api\Resources\MessageResource;
+use Matcha\Api\Validator\Rule;
 use Matcha\Api\Validator\Validator;
 use Predis\Client;
 
@@ -74,10 +75,12 @@ class ChatController
 
     public function store(string $username): void
     {
-        Validator::required([
-            'content',
-        ]);
-
+        $data = Validator::validate(
+            (array) Flight::request()->data->getData(),
+            [
+                'content' => [Rule::required(), Rule::string(), Rule::maxLength(1000)],
+            ]
+        );
         $receiver = User::find([
             'username' => $username,
         ]);
@@ -96,7 +99,7 @@ class ChatController
 
         $message->sender_id = $user->id;
         $message->receiver_id = $receiver->id;
-        $message->content = htmlspecialchars(Flight::request()->data->content);
+        $message->content = htmlspecialchars($data['content']);
 
         $saved = $message->save();
 
@@ -118,7 +121,7 @@ class ChatController
 
             Flight::notifier()->notify($receiver, [
                 'type' => NotificationType::MESSAGE,
-                'message' => "Vous avez recus un message de " . ucfirst(Flight::user()->first_name),
+                'message' => "Vous avez recus un message de " . ucfirst($user->first_name),
             ], private: false);
         } catch (\Exception $e) {
             error_log('Redis publish failed: ' . $e->getMessage());

@@ -6,7 +6,7 @@ use Matcha\Api\Validator\RuleInterface;
 
 final class Email implements RuleInterface
 {
-    private const MAX_LENGTH = 254; // limite RFC 5321 pour une adresse complète
+    private const MAX_LENGTH = 254;
 
     public function __construct(
         private readonly ?string $message = null,
