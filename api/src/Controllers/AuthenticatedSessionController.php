@@ -5,6 +5,7 @@ namespace Matcha\Api\Controllers;
 use Flight;
 use Matcha\Api\Exceptions\InvalidDataException;
 use Matcha\Api\Model\User;
+use Matcha\Api\Validator\Rule;
 use Matcha\Api\Validator\Validator;
 
 class AuthenticatedSessionController
@@ -14,13 +15,15 @@ class AuthenticatedSessionController
      */
     public function store(): void
     {
-        Validator::required([
-            'username',
-            'password',
-        ]);
+        $data = Validator::validate(
+            (array) Flight::request()->data->getData(),
+            [
+                'username' => [Rule::required(), Rule::string(), Rule::regex('/^[a-zA-Z0-9.]{5,25}$/D', 'Invalid username')],
+                'password' => [Rule::required(), Rule::string()],
+            ]
+        );
 
-        $request = Flight::request();
-        $user = User::authenticate($request->data->username, $request->data->password);
+        $user = User::authenticate($data['username'], $data['password']);
 
         if (is_object($user)) {
             if (!$user->email_verified) {
@@ -35,7 +38,7 @@ class AuthenticatedSessionController
             Flight::json([
                 'success' => true,
                 'token' => $user->generateJWT(),
-                'refresh' => $user->generateRefreshJWT($request->ip),
+                'refresh' => $user->generateRefreshJWT(Flight::request()->ip),
             ]);
         } else {
             Flight::json([

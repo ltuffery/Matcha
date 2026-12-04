@@ -4,15 +4,11 @@ namespace Matcha\Api\Controllers;
 
 use Exception;
 use Flight;
-use flight\net\UploadedFile;
-use Matcha\Api\Exceptions\InvalidDataException;
-use Matcha\Api\Model\Photo;
 use Matcha\Api\Model\Preference;
 use Matcha\Api\Model\User;
 use Matcha\Api\Resources\UserResource;
-use Matcha\Api\Validator\UserValidator;
+use Matcha\Api\Validator\Rule;
 use Matcha\Api\Validator\Validator;
-use Matcha\Api\Policies\PasswordPolicy;
 use Matcha\Api\Services\MailSender;
 
 class RegisterController
@@ -22,27 +18,22 @@ class RegisterController
      */
     public function store(): void
     {
-        Validator::required([
-            'username',
-            'email',
-            'password',
-            'first_name',
-            'last_name',
-            'birthday',
-            'gender',
-            'biography',
-        ]);
-        UserValidator::isAdult();
-        UserValidator::password();
-        UserValidator::username();
-        UserValidator::gender();
-        UserValidator::biography();
+        $data = Validator::validate(
+            (array) Flight::request()->data->getData(),
+            [
+                'username' => [Rule::required(), Rule::string(), Rule::regex('/^[a-zA-Z0-9.]{5,25}$/D', 'Username must be 5 to 25 characters (letters, digits, dots)')],
+                'email' => [Rule::required(), Rule::string(), Rule::email()],
+                'password' => [Rule::required(), Rule::string(), Rule::password()],
+                'first_name' => [Rule::required(), Rule::string(), Rule::maxLength(50)],
+                'last_name' => [Rule::required(), Rule::string(), Rule::maxLength(50)],
+                'birthday' => [Rule::required(), Rule::date('Y-m-d'), Rule::adult(18)],
+                'gender' => [Rule::required(), Rule::in(['M', 'F', 'O'])],
+                'biography' => [Rule::required(), Rule::string(), Rule::maxLength(142)],
+            ]
+        );
 
-        $request = Flight::request();
-
-
-        $usernameAlreadyExist = User::find(['username' => $request->data->username]);
-        $emailAlreadyExist = User::find(['email' => $request->data->email]);
+        $usernameAlreadyExist = User::find(['username' => $data['username']]);
+        $emailAlreadyExist = User::find(['email' => $data['email']]);
 
         $error = "";
 
@@ -58,6 +49,8 @@ class RegisterController
             ], 400);
             return;
         }
+
+        $request = Flight::request();
 
         if (count($request->getUploadedFiles()) == 0) {
             Flight::json([
@@ -79,14 +72,14 @@ class RegisterController
         }
 
         $user = new User();
-        $user->username = $request->data->username;
-        $user->email = $request->data->email;
-        $user->password = password_hash($request->data->password, PASSWORD_DEFAULT);
-        $user->birthday = $request->data->birthday;
-        $user->first_name = $request->data->first_name;
-        $user->last_name = $request->data->last_name;
-        $user->gender = $request->data->gender;
-        $user->biography = $request->data->biography;
+        $user->username = $data['username'];
+        $user->email = $data['email'];
+        $user->password = password_hash($data['password'], PASSWORD_DEFAULT);
+        $user->birthday = $data['birthday'];
+        $user->first_name = $data['first_name'];
+        $user->last_name = $data['last_name'];
+        $user->gender = $data['gender'];
+        $user->biography = $data['biography'];
 
         try {
             $saved = $user->save();

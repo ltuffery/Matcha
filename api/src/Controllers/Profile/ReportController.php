@@ -5,15 +5,19 @@ namespace Matcha\Api\Controllers\Profile;
 use Flight;
 use Matcha\Api\Exceptions\UniqueConstraintException;
 use Matcha\Api\Model\User;
+use Matcha\Api\Validator\Rule;
 use Matcha\Api\Validator\Validator;
 
 class ReportController
 {
     public function store(string $username): void
     {
-        Validator::required([
-            'raison',
-        ]);
+        $data = Validator::validate(
+            (array) Flight::request()->data->getData(),
+            [
+                'raison' => [Rule::required(), Rule::string()],
+            ]
+        );
 
         $user = User::find([
             'username' => $username,
@@ -28,7 +32,7 @@ class ReportController
         }
 
         try {
-            $me->report($user, Flight::request()->data->raison);
+            $me->report($user, $data['raison']);
         } catch (UniqueConstraintException) {
         }
 

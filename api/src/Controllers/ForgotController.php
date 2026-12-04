@@ -6,6 +6,7 @@ use Flight;
 use Matcha\Api\Exceptions\InvalidDataException;
 use Matcha\Api\Model\User;
 use Matcha\Api\Services\MailSender;
+use Matcha\Api\Validator\Rule;
 use Matcha\Api\Validator\Validator;
 use ReflectionException;
 use Matcha\Api\Policies\PasswordPolicy;
@@ -17,14 +18,15 @@ class ForgotController
      */
     public function forgotCredencial(): void
     {
-        Validator::required([
-            'email',
-        ]);
-
-        $request = Flight::request();
+        $data = Validator::validate(
+            (array) Flight::request()->data->getData(),
+            [
+                'email' => [Rule::required(), Rule::string(), Rule::email()],
+            ]
+        );
 
         $user = User::find([
-            'email' => $request->data->email,
+            'email' => $data['email'],
         ]);
 
         if ($user == null) {
@@ -53,15 +55,24 @@ class ForgotController
      */
     public function tokenVerify(): void
     {
-        Validator::required([
-            'username',
-            'token',
-        ]);
+        $data = Validator::validate(
+            (array) Flight::request()->data->getData(),
+            [
+                'username' => [
+                    Rule::required(),
+                    Rule::string(),
+                    Rule::regex('/^[a-zA-Z0-9.]{5,25}$/D', 'Invalid username')],
+                'token' => [
+                    Rule::required(),
+                    Rule::string(),
+                ]
+            ]
+        );
 
         $request = Flight::request();
 
         $user = User::find([
-            'username' => $request->data->username,
+            'username' => $data['username'],
         ]);
 
         if ($user == null) {
@@ -69,7 +80,7 @@ class ForgotController
                 'success' => false,
                 'error' => "bad user",
             ], 404);
-        } elseif ($user->temporary_email_token == $request->data->token && $request->data->token != "") {
+        } elseif ($user->temporary_email_token == $data['token'] && $data['token'] != "") {
             $changePwdToken = (string)rand();
             $user->temporary_email_token = $changePwdToken;
             $user->save();
@@ -91,17 +102,18 @@ class ForgotController
      */
     public function changePwd(): void
     {
-        Validator::required([
-            'username',
-            'newPassword',
-            'confirmPassword',
-            'token',
-        ]);
-
-        $request = Flight::request();
+        $data = Validator::validate(
+            (array) Flight::request()->data->getData(),
+            [
+                'username' => [Rule::required(), Rule::string(), Rule::regex('/^[a-zA-Z0-9.]{5,25}$/D', 'Invalid username')],
+                'newPassword' => [Rule::required(), Rule::string(), Rule::password()],
+                'confirmPassword' => [Rule::required(), Rule::string()],
+                'token' => [Rule::required(), Rule::string()],
+            ]
+        );
 
         $user = User::find([
-            'username' => $request->data->username,
+            'username' => $data['username'],
         ]);
 
         if ($user == null) {
@@ -109,24 +121,14 @@ class ForgotController
                 'success' => false,
                 'error' => "bad user",
             ], 404);
-        } elseif ($request->data->newPassword != $request->data->confirmPassword) {
+        } elseif ($data['newPassword'] != $data['confirmPassword']) {
             Flight::json([
                 'success' => false,
                 'error' => "2 password are not same",
             ], 400);
-        } elseif ($user->temporary_email_token == $request->data->token && $request->data->token != "") {
-            $error = PasswordPolicy::validate($request->data->newPassword, [
-                $request->data->username,
-                $user->first_name,
-                $user->last_name,
-            ]);
-            if ($error !== null) {
-                Flight::json(['success' => false, 'message' => $error], 422);
-                return;
-            }
-
+        } elseif ($user->temporary_email_token == $data['token'] && $data['token'] != "") {
             $user->temporary_email_token = "";
-            $user->password = password_hash($request->data->newPassword, PASSWORD_DEFAULT);
+            $user->password = password_hash($data['newPassword'], PASSWORD_DEFAULT);
             $user->save();
             Flight::json([
                 'success' => true,

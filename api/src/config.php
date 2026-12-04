@@ -6,6 +6,7 @@ use Matcha\Api\Exceptions\InvalidDataException;
 use Matcha\Api\Exceptions\UniqueConstraintException;
 use Matcha\Api\Model\User;
 use Matcha\Api\Services\MercurePublisher;
+use Matcha\Api\Validator\ValidationException;
 use Predis\Client;
 
 $_SERVER['SCRIPT_NAME'] = 'index.php';
@@ -70,6 +71,12 @@ Flight::map('error', function (Throwable $error) {
 
         echo json_encode([
             'message' => $error->getMessage(),
+        ]);
+    } elseif ($error instanceof ValidationException) {
+        header("Content-Type: application/json; charset=utf-8", response_code: 422);
+        echo json_encode([
+            'message' => 'Validation failed',
+            'errors'  => $error->errors(),
         ]);
     } else {
         header("Content-Type: application/json; charset=utf-8", response_code: 500);

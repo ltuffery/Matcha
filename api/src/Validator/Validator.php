@@ -2,24 +2,55 @@
 
 namespace Matcha\Api\Validator;
 
-use Flight;
-use Matcha\Api\Exceptions\InvalidDataException;
-
-abstract class Validator
+final class Validator
 {
-    public static function required(array $data): void
+    /**
+     * @param array<string, mixed>           $data  data to be validated
+     * @param array<string, RuleInterface[]> $rules rules by field
+     * @return array<string, mixed> the validated data
+     * @throws ValidationException
+     */
+    public static function validate(array $data, array $rules): array
     {
-        $request = Flight::request();
+        $errors = [];
+        $validated = [];
 
-        foreach ($data as $value) {
-            if (!isset($request->data->{$value})) {
-                Flight::json([
-                    'code' => 0,
-                    'message' => $value . " is required",
-                ], 400);
+        foreach ($rules as $field => $fieldRules) {
+            $value = $data[$field] ?? null;
 
-                throw new InvalidDataException(0, $value . " is required.");
+            foreach ($fieldRules as $rule) {
+                // Nullable : if the value is absent, the following rules are skipped
+                if ($rule instanceof Rules\Nullable) {
+                    if (self::isAbsent($value)) {
+                        break;
+                    }
+                    continue;
+                }
+
+                $error = $rule->validate($field, $value, $data);
+
+                if ($error !== null) {
+                    $errors[$field][] = $error;
+                    break;
+                }
+            }
+
+            if (!isset($errors[$field]) && array_key_exists($field, $data)) {
+                $validated[$field] = $value;
             }
         }
+
+        if ($errors !== []) {
+            throw new ValidationException($errors);
+        }
+
+        return $validated;
+    }
+
+    private static function isAbsent(mixed $value): bool
+    {
+        return $value === null
+            || (is_string($value) && trim($value) === '')
+            || $value === [];
     }
 }
